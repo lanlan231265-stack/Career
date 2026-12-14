@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生涯卡會談（成人版）</title>
+<meta name="claude:search" content="線上生涯卡會談工具，主管與同仁一起用價值觀卡和能力卡進行職涯對話。依步驟把卡片分成三堆、挑出最重要的五張、記錄經驗與現況，最後訂下三個月內的小行動，並可匯出與匯入Excel紀錄。海軍藍、青藍與薄荷色的卡片分類介面，類似卡片排序（card sort）與職涯晤談工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f8f6,#0e1b23);--ink:light-dark(#13263a,#e4efed);--mute:light-dark(#4f6475,#9fb4bd);--navy:light-dark(#1f3a5f,#13293f);--teal:light-dark(#127b79,#4fc2bb);--mint:light-dark(#d3efe4,#1b3a36);--card:light-dark(#fff,#172934);--line:light-dark(#c8dcd6,#2a4350);--acc:light-dark(#d9573f,#f08770);--sky:light-dark(#dde9f6,#1d3046)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Microsoft JhengHei","微軟正黑體","Noto Sans TC",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:5em!important}.stack td::before{content:attr(data-l);float:inline-start;width:4.5em;margin-inline-start:-5em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<style>
+header{background:var(--navy);color:#fff;padding:20px 0 0}
+header h1{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.1;font-weight:900}
+header p{margin:6px 0 14px;color:#cfe3ee;font-size:15px}
+.steps{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.steps button{flex:none;border:0;background:transparent;color:#bcd3e0;padding:10px 14px;border-radius:10px 10px 0 0;font-weight:700;font-size:15px;min-height:44px}
+.steps button[aria-current=step]{background:var(--bg);color:var(--ink)}
+.steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffffff22;margin-right:6px;font-size:13px}
+.steps button[aria-current=step] b{background:var(--teal);color:#fff}
+</style>
+<header><div class="wrap">
+<h1>生涯卡會談</h1>
+<p>成人版｜主管與同仁一起用卡片談「什麼對你重要、你擅長什麼」</p>
+<nav class="steps" id="steps" aria-label="會談步驟"></nav>
+</div></header>
+
+<style>
+main{padding-top:20px;padding-bottom:60px}
+h2{font-size:clamp(22px,3.6vw,30px);line-height:1.2;margin:4px 0 6px}
+.lead{color:var(--mute);margin:0 0 16px;max-width:70ch}
+.tabs{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap}
+.tabs button{border:2px solid var(--teal);background:transparent;border-radius:99px;padding:8px 18px;min-height:44px;font-weight:700;color:var(--teal)}
+.tabs button[aria-pressed=true]{background:var(--teal);color:#fff}
+.btn{border:0;background:var(--teal);color:#fff;border-radius:12px;padding:10px 18px;min-height:44px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--teal);border:2px solid var(--teal)}
+.btn.warn{background:transparent;color:var(--acc);border:2px solid var(--acc)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+label.f{display:block;font-weight:700;margin:0 0 12px}
+label.f input,label.f textarea,label.f select{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;font-weight:400}
+textarea{min-height:96px;resize:vertical}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.say{background:var(--mint);border-radius:14px;padding:14px 16px;margin:0 0 16px}
+.say b{color:var(--teal)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:24px;flex-wrap:wrap}
+.deal{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.deal{grid-template-columns:minmax(0,1fr)}}
+.big{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:28px 24px;min-height:260px;display:flex;flex-direction:column;justify-content:center;text-align:center;box-shadow:0 10px 30px #1f3a5f22}
+.big.v{background:linear-gradient(var(--mint),var(--card) 65%)}
+.big.a{background:linear-gradient(var(--sky),var(--card) 65%)}
+.big small{color:var(--mute);font-size:14px}
+.big h3{font-size:clamp(32px,6vw,46px);margin:8px 0;line-height:1.1}
+.big p{margin:0 auto;max-width:28ch;font-size:17px}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.pick button{min-height:56px;border-radius:14px;border:0;font-weight:900;font-size:17px;color:#fff}
+.p0{background:var(--teal)}.p1{background:#5b7fa6}.p2{background:#8494a0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.board{display:grid;gap:12px}
+.pile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.pile h4{margin:0 0 8px;display:flex;justify-content:space-between;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;min-height:38px;font-size:15px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px}
+.c{position:relative;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px;min-height:116px}
+.c.v{background:linear-gradient(var(--mint),var(--card) 45%)}
+.c.a{background:linear-gradient(var(--sky),var(--card) 45%)}
+.c strong{display:block;font-size:18px}
+.c span{font-size:13px;color:var(--mute);line-height:1.45;display:block;margin-top:4px}
+.c em{font-style:normal;font-size:12px;color:var(--teal);font-weight:700}
+.c[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.c i{position:absolute;top:8px;right:8px;font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-weight:900;font-size:14px}
+.story{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;padding:16px;border-top:1px solid var(--line)}
+.story:first-child{border-top:0}
+@media(max-width:640px){.story{grid-template-columns:minmax(0,1fr)}}
+.story .big{min-height:150px;padding:16px}
+.story .big h3{font-size:28px}
+.story .big p{font-size:14px}
+.qs{margin:0 0 8px;padding-left:1.2em;color:var(--mute);font-size:14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.seg button{border:2px solid var(--line);background:transparent;border-radius:99px;padding:6px 14px;min-height:42px;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.sum h3{margin:18px 0 6px;font-size:19px}
+.sum h3:first-child{margin-top:0}
+.sum table{width:100%;border-collapse:collapse;font-size:15px}
+.sum td,.sum th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.ov{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
+.ov[hidden]{display:none}
+.dlg{background:var(--card);border-radius:18px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10;max-width:90vw}
+#toast.show{opacity:1}
+</style>
+<main class="wrap" id="main"><p>載入中…</p></main>
+<div id="ov" class="ov" hidden></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const V=[
+['穩定安全','工作和收入穩定，不用擔心明天會變動'],
+['照顧他人','能陪伴、幫助需要的人，看見對方因為我而好一點'],
+['成長學習','常有機會學新東西，覺得自己一直在進步'],
+['被肯定','努力被看見，有人說一聲「你做得很好」'],
+['自主決定','可以自己安排工作的方式和節奏'],
+['家庭時間','工作不會吃掉陪家人的時間'],
+['團隊夥伴','和同事一起打拚，遇到事情有人可以商量'],
+['專業被信賴','在自己的領域被當成可以請教的人'],
+['公平','規則清楚，大家被一視同仁'],
+['影響力','我的意見能改變制度或別人的做法'],
+['挑戰','喜歡處理難題，越難越有動力'],
+['嘗試新方法','可以試新做法，不必一直照舊'],
+['秩序規律','事情有流程、有條理，知道下一步要做什麼'],
+['意義感','覺得這份工作對孩子、對家庭真的有幫助'],
+['身心健康','工作量讓我還有力氣照顧自己'],
+['合理回報','付出能換到合理的薪資和福利'],
+['和諧氣氛','工作環境相處愉快，少衝突'],
+['承擔責任','被交付重要的事，並且把它做好'],
+['彈性','時間或地點可以調整，配合生活需要'],
+['帶領他人','有機會帶人、教人，看別人慢慢長大'],
+['獨立作業','可以一個人專心把事情做完'],
+['多樣變化','每天的工作內容不一樣，不會一成不變'],
+['被信任','主管放手讓我做，不會一直盯著'],
+['傳承','把經驗整理下來，交給下一代的人'],
+['發聲倡議','為保母、家長或孩子爭取更好的制度'],
+['歸屬感','覺得自己是這個團隊的一份子'],
+['誠實透明','資訊公開，說話算話'],
+['做到細緻','做出來的東西要好、要細緻，自己看了也滿意'],
+['社區連結','和在地的人、資源有連結，走得進社區'],
+['生活平衡','工作、家庭、自己的興趣都顧得到']];
+const A=[
+['傾聽','能耐心聽完對方說話，聽出背後的需要'],
+['說清楚','能把複雜的事說得清楚、讓人聽得懂'],
+['協調','在保母和家長之間找到雙方都能接受的做法'],
+['安撫情緒','對方情緒激動時，能讓他慢慢平靜下來'],
+['觀察敏銳','訪視時很快注意到環境或孩子的小異狀'],
+['危機處理','事情發生時能冷靜判斷，知道先做什麼'],
+['法規判讀','能查找法規，判斷事情合不合規定'],
+['紀錄撰寫','能寫出清楚、完整、經得起檢視的紀錄'],
+['規劃安排','能把大事拆成步驟、排好時程'],
+['時間管理','能同時處理多件事，不漏掉期限'],
+['教學培訓','能設計課程，把知識教給別人'],
+['帶領團隊','能分工、鼓勵，讓大家朝同一個方向走'],
+['給回饋','能給同仁具體、又不傷人的回饋'],
+['數位工具','會用表單、雲端或AI工具讓工作更有效率'],
+['整理資料','能整理數字和資料，看出趨勢'],
+['解決問題','卡關時能想出可行的辦法'],
+['創意發想','能想出新點子、新活動'],
+['公開說話','在會議或講台上能自在表達'],
+['寫文案','能寫出溫暖好讀的文章或宣導文字'],
+['連結資源','知道去哪裡找幫手、怎麼轉介'],
+['守住界線','該堅持的地方能堅定、清楚地說出來'],
+['細心檢核','能仔細檢查，找出錯漏'],
+['幼兒發展','了解孩子各階段的發展與照顧重點'],
+['同理心','能站在對方的位置想事情'],
+['抗壓韌性','壓力大時穩得住，事後能恢復'],
+['自學','遇到不懂的，會自己找資料弄懂'],
+['跨單位合作','能和公部門、社福單位等外部夥伴合作'],
+['行政作業','熟悉申請、核銷、補助等行政流程'],
+['經營關係','能和保母、家長建立長期的信任'],
+['反思整理','能回頭看經驗，整理出做法和原則']];
+const D={
+v:{name:'價值觀卡',cls:'v',piles:['很重要','還好','不重要'],top:'對你最重要的5張',status:['有被滿足','一半一半','被犧牲了'],statusQ:'這張卡在現在的工作裡：',qs:['這張卡讓你想到哪一段經驗？','什麼時候你覺得這件事被滿足了？','如果明年這張卡完全沒被滿足，你會怎樣？'],cards:V.map((c,i)=>({id:'v'+(i+1),t:c[0],d:c[1]}))},
+a:{name:'能力卡',cls:'a',piles:['我擅長','還在練','不熟悉'],top:'最想多發揮的5張',status:['常常用上','偶爾用上','幾乎沒用上'],statusQ:'這個能力在現在的工作裡：',qs:['說一個你用這個能力把事情做好的例子。','它現在在哪些工作裡用得上？','如果要多發揮它，你需要什麼支持？'],cards:A.map((c,i)=>({id:'a'+(i+1),t:c[0],d:c[1]}))}};
+const STEPS=['開始','分類','挑5張','說故事','小行動','摘要'];
+const KEY='careerCardTalk.v1';
+const $=id=>document.getElementById(id);
+const main=$('main');
+const today=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const blank=()=>({pile:{},top:[],note:{},custom:[],hist:[]});
+const fresh=()=>({step:0,deck:'v',info:{name:'',mgr:'',date:today(),purpose:''},d:{v:blank(),a:blank()},act:{todo:'',support:'',next:'',memo:''}});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const br=s=>esc(s).replace(/\n/g,'<br>');
+let S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cards=k=>D[k].cards.concat(S.d[k].custom);
+const byId=(k,id)=>cards(k).find(c=>c.id===id);
+const tabs=()=>`<div class="tabs" role="group" aria-label="選擇卡組">${['v','a'].map(k=>`<button data-deck="${k}" aria-pressed="${S.deck===k}">${D[k].name}</button>`).join('')}</div>`;
+const navBtns=(b,n,nt)=>`<div class="nav">${b!=null?`<button class="btn ghost" data-go="${b}">← 上一步</button>`:'<span></span>'}${n!=null?`<button class="btn" data-go="${n}">${nt} →</button>`:''}</div>`;
+
+function v0(){const P=['年度職涯對話','接班或職務調整前','工作卡住、倦怠時','新進同仁認識','其他'];
+return `<h2>會談前的準備</h2><p class="lead">填好基本資料，選一組卡開始。兩組卡可以在同一次會談都做，也可以分兩次做。</p>
+<div class="grid2"><div class="panel">
+<label class="f">同仁姓名<input data-f="info.name" value="${esc(S.info.name)}"></label>
+<label class="f">主管<input data-f="info.mgr" value="${esc(S.info.mgr)}"></label>
+<label class="f">會談日期<input type="date" data-f="info.date" value="${esc(S.info.date)}"></label>
+<label class="f">這次會談想談什麼<select data-f="info.purpose"><option value="">請選擇</option>${P.map(o=>`<option ${o===S.info.purpose?'selected':''}>${o}</option>`).join('')}</select></label>
+</div><div>
+<div class="say"><b>開場可以這樣說</b><br>「今天不是考核，也沒有標準答案。我們用卡片聊聊什麼對你重要、你覺得自己擅長什麼。等一下的紀錄會交給你保管，我只記下我們約好要做的事。」</div>
+<div class="panel"><b style="display:block;margin-bottom:8px">選一組卡開始</b>${tabs()}<p style="margin:0;color:var(--mute);font-size:15px">價值觀卡：什麼對你重要（30張）<br>能力卡：你擅長什麼、想多發揮什麼（30張）<br>兩組都可以自己加卡片。</p>
+<div class="row" style="margin-top:14px"><label class="btn ghost" style="display:inline-flex;align-items:center">匯入上次的Excel<input type="file" id="imp" accept=".xlsx" hidden></label></div></div>
+</div></div>${navBtns(null,1,'開始分類')}`}
+
+function v1(){const k=S.deck,dk=D[k],dd=S.d[k],all=cards(k),un=all.filter(c=>dd.pile[c.id]==null),cur=un[0],done=all.length-un.length;
+const piles=dk.piles.map((p,i)=>{const list=all.filter(c=>dd.pile[c.id]===i);return `<div class="pile"><h4><span><span class="dot p${i}"></span>${p}</span><span>${list.length}</span></h4><div class="chips">${list.map(c=>`<button class="chip" data-move="${c.id}">${esc(c.t)}</button>`).join('')||'<span style="color:var(--mute);font-size:14px">還沒有卡片</span>'}</div></div>`}).join('');
+return `<h2>把卡片分成三堆</h2><p class="lead">一張一張看，憑直覺放。主管先不插話，分完再一起看。放錯了，點右邊的卡片就能換位置。</p>${tabs()}
+<div class="deal"><div>${cur?`<div class="big ${dk.cls}"><small>${dk.name}｜第 ${done+1} 張，共 ${all.length} 張</small><h3>${esc(cur.t)}</h3><p>${esc(cur.d)}</p></div>
+<div class="pick">${dk.piles.map((p,i)=>`<button class="p${i}" data-put="${i}">${p}</button>`).join('')}</div>`:`<div class="big ${dk.cls}"><small>${dk.name}</small><h3>分完了</h3><p>看看三堆的樣子。想調整的，點卡片換位置。</p></div>`}
+<div class="row" style="margin-top:12px"><button class="btn ghost" data-undo ${dd.hist.length?'':'disabled'}>↶ 上一張</button><button class="btn ghost" data-add>＋ 自訂卡片</button></div></div>
+<div class="board">${piles}</div></div>${navBtns(0,2,'挑出前5張')}`}
+
+function v2(){const k=S.deck,dk=D[k],dd=S.d[k];const el=cards(k).filter(c=>dd.pile[c.id]===0||dd.pile[c.id]===1).sort((x,y)=>dd.pile[x.id]-dd.pile[y.id]);
+return `<h2>${dk.top}</h2><p class="lead">從「${dk.piles[0]}」和「${dk.piles[1]}」裡挑最多5張，點的順序就是名次。已選 <b>${dd.top.length}</b> / 5。</p>${tabs()}
+${el.length?`<div class="cards">${el.map(c=>{const n=dd.top.indexOf(c.id);return `<button class="c ${dk.cls}" data-top="${c.id}" aria-pressed="${n>=0}">${n>=0?`<i>${n+1}</i>`:''}<em>${dk.piles[dd.pile[c.id]]}</em><strong>${esc(c.t)}</strong><span>${esc(c.d)}</span></button>`}).join('')}</div>`:`<div class="panel">這組卡還沒分類，先回上一步把卡片分成三堆。</div>`}
+${navBtns(1,3,'說故事')}`}
+
+function v3(){const k=S.deck,dk=D[k],dd=S.d[k];const list=dd.top.map(id=>byId(k,id)).filter(Boolean);
+return `<h2>每張卡說一個真實的經驗</h2><p class="lead">請同仁自己說，主管負責問和記。下面的問題挑一兩個問就好。</p>${tabs()}
+${list.length?`<div class="panel" style="padding:0">${list.map((c,i)=>{const n=dd.note[c.id]||{};return `<div class="story"><div class="big ${dk.cls}"><small>第 ${i+1} 名</small><h3>${esc(c.t)}</h3><p>${esc(c.d)}</p></div><div><ul class="qs">${dk.qs.map(q=>`<li>${q}</li>`).join('')}</ul><label class="f" style="margin:0">經驗與想法<textarea data-note="${c.id}">${esc(n.story)}</textarea></label><div style="margin-top:10px;font-weight:700;font-size:15px">${dk.statusQ}</div><div class="seg">${dk.status.map((s,j)=>`<button data-st="${c.id}" data-j="${j}" aria-pressed="${n.st===j}">${s}</button>`).join('')}</div></div></div>`}).join('')}</div>`:`<div class="panel">還沒有挑出前5張，先回上一步挑選。</div>`}
+${navBtns(2,4,'訂小行動')}`}
+
+function v4(){return `<h2>三個月內的一件小事</h2><p class="lead">不必大改變。挑一件做得到、三個月後看得出來的事。</p>
+<div class="grid2"><div class="panel">
+<label class="f">同仁想做的一件事<textarea data-f="act.todo">${esc(S.act.todo)}</textarea></label>
+<label class="f">主管可以提供的支持<textarea data-f="act.support">${esc(S.act.support)}</textarea></label>
+</div><div class="panel">
+<label class="f">下次會談日期<input type="date" data-f="act.next" value="${esc(S.act.next)}"></label>
+<label class="f">其他備註<textarea data-f="act.memo">${esc(S.act.memo)}</textarea></label>
+<div class="say" style="margin:0"><b>可以問</b><br>「我可以做什麼，讓你重視的那幾張卡在工作裡多一點？」<br>「三個月後，我們怎麼知道這件事有在進行？」</div>
+</div></div>${navBtns(3,5,'看摘要')}`}
+
+function deckSum(k){const dk=D[k],dd=S.d[k];if(!Object.keys(dd.pile).length)return '';const top=dd.top.map(id=>byId(k,id)).filter(Boolean);
+return `<h3>${dk.name}</h3><p style="margin:0 0 8px;color:var(--mute);font-size:15px">${dk.piles.map((p,i)=>`<b style="color:var(--ink)">${p}</b>：${cards(k).filter(c=>dd.pile[c.id]===i).map(c=>esc(c.t)).join('、')||'—'}`).join('<br>')}</p>
+${top.length?`<table class="stack"><thead><tr><th>名次</th><th>卡片</th><th>現況</th><th>經驗與想法</th></tr></thead><tbody>${top.map((c,i)=>{const n=dd.note[c.id]||{};return `<tr><td>${i+1}</td><td><b>${esc(c.t)}</b></td><td>${n.st!=null?dk.status[n.st]:''}</td><td>${br(n.story)}</td></tr>`}).join('')}</tbody></table>`:''}`}
+
+function v5(){const body=deckSum('v')+deckSum('a');
+return `<h2>${esc(S.info.name||'同仁')}的生涯卡會談摘要</h2><p class="lead">${esc(S.info.date)}${S.info.mgr?'｜主管：'+esc(S.info.mgr):''}${S.info.purpose?'｜'+esc(S.info.purpose):''}</p>
+<div class="row" style="margin-bottom:16px"><button class="btn" data-xlsx>匯出 Excel</button><button class="btn ghost" data-copy>複製摘要文字</button><button class="btn warn" data-reset>清空，換下一位</button></div>
+<div class="panel sum">${body||'<p style="margin:0">還沒有分類任何卡片。</p>'}
+<h3>小行動</h3><table><tbody><tr><td style="width:7em">想做的事</td><td>${br(S.act.todo)}</td></tr><tr><td>主管的支持</td><td>${br(S.act.support)}</td></tr><tr><td>下次會談</td><td>${esc(S.act.next)}</td></tr><tr><td>備註</td><td>${br(S.act.memo)}</td></tr></tbody></table></div>
+<p style="color:var(--mute);font-size:14px">紀錄只存在這台裝置的瀏覽器裡。會談結束請匯出Excel交給同仁保管，再按「清空」。</p>${navBtns(4,null)}`}
+
+const VIEWS=[v0,v1,v2,v3,v4,v5];
+function render(){if(!(S.step>=0&&S.step<6))S.step=0;$('steps').innerHTML=STEPS.map((s,i)=>`<button data-go="${i}" ${i===S.step?'aria-current="step"':''}><b>${i+1}</b>${s}</button>`).join('');main.innerHTML=VIEWS[S.step]();save()}
+function load(s){s=s&&typeof s==='object'?s:{};const f=fresh();S=Object.assign(f,s);S.info=Object.assign(fresh().info,s.info||{});S.act=Object.assign(fresh().act,s.act||{});S.d={};for(const k of ['v','a'])S.d[k]=Object.assign(blank(),(s.d||{})[k]||{});if(!D[S.deck])S.deck='v';render()}
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2600)}
+const ov=$('ov');
+function dlg(html){ov.innerHTML=`<div class="dlg" role="dialog" aria-modal="true">${html}</div>`;ov.hidden=false;ov.querySelector('button,input')?.focus()}
+function close(){ov.hidden=true;ov.innerHTML=''}
+function bind(sel,fn){ov.querySelectorAll(sel).forEach(b=>b.addEventListener('click',ev=>{ev.stopPropagation();fn(b)}))}
+ov.addEventListener('click',e=>{if(e.target===ov)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
+
+function moveDlg(id){const k=S.deck,dk=D[k],dd=S.d[k],c=byId(k,id);if(!c)return;
+dlg(`<h3 style="margin:0 0 4px">${esc(c.t)}</h3><p style="margin:0 0 14px;color:var(--mute)">${esc(c.d)}</p><div class="pick" style="margin:0 0 10px">${dk.piles.map((p,i)=>`<button class="p${i}" data-mv="${i}">${p}</button>`).join('')}</div><div class="row"><button class="btn ghost" data-mv="-1">放回未分類</button>${id[0]==='c'?'<button class="btn warn" data-mv="del">刪除這張</button>':''}<button class="btn ghost" data-mv="x">取消</button></div>`);
+bind('[data-mv]',b=>{const m=b.dataset.mv;
+if(m==='del'){dd.custom=dd.custom.filter(x=>x.id!==id);delete dd.pile[id];delete dd.note[id];dd.top=dd.top.filter(x=>x!==id)}
+else if(m==='-1'){delete dd.pile[id];dd.top=dd.top.filter(x=>x!==id)}
+else if(m!=='x'){dd.pile[id]=+m;if(+m===2)dd.top=dd.top.filter(x=>x!==id)}
+close();render()})}
+
+function addDlg(){dlg(`<h3 style="margin:0 0 10px">新增一張${D[S.deck].name}</h3><label class="f">卡片名稱<input id="nt" maxlength="12"></label><label class="f">說明<input id="nd" maxlength="40"></label><div class="row"><button class="btn" data-ok>加入</button><button class="btn ghost" data-no>取消</button></div>`);
+bind('[data-no]',close);bind('[data-ok]',()=>{const t=$('nt').value.trim();if(!t){$('nt').focus();return}S.d[S.deck].custom.push({id:'c'+Date.now(),t,d:$('nd').value.trim()});close();render();toast('已加入，排在最後一張')})}
+
+function resetDlg(){dlg(`<h3 style="margin:0 0 8px">清空這次的紀錄？</h3><p style="margin:0 0 14px">清空後無法復原。還沒匯出的話，請先匯出Excel。</p><div class="row"><button class="btn warn" data-ok>清空</button><button class="btn ghost" data-no>取消</button></div>`);
+bind('[data-no]',close);bind('[data-ok]',()=>{const keep={v:S.d.v.custom,a:S.d.a.custom};S=fresh();S.d.v.custom=keep.v;S.d.a.custom=keep.a;close();render();scrollTo(0,0);toast('已清空，自訂卡片保留')})}
+
+function sumText(){const L=[`生涯卡會談摘要｜${S.info.name||'同仁'}｜${S.info.date}`];if(S.info.mgr)L.push('主管：'+S.info.mgr);if(S.info.purpose)L.push('目的：'+S.info.purpose);
+for(const k of ['v','a']){const dk=D[k],dd=S.d[k];if(!Object.keys(dd.pile).length)continue;L.push('','【'+dk.name+'】');dk.piles.forEach((p,i)=>L.push(p+'：'+(cards(k).filter(c=>dd.pile[c.id]===i).map(c=>c.t).join('、')||'—')));
+dd.top.forEach((id,i)=>{const c=byId(k,id);if(!c)return;const n=dd.note[id]||{};L.push(`${i+1}. ${c.t}${n.st!=null?'（'+dk.status[n.st]+'）':''}${n.story?'：'+n.story:''}`)})}
+L.push('','【小行動】','想做的事：'+S.act.todo,'主管的支持：'+S.act.support,'下次會談：'+S.act.next);if(S.act.memo)L.push('備註：'+S.act.memo);return L.join('\n')}
+async function copySum(){const t=sumText();try{await navigator.clipboard.writeText(t);toast('已複製，可以貼到LINE或Word')}catch(e){dlg(`<h3 style="margin:0 0 8px">請手動複製</h3><textarea style="width:100%;min-height:240px">${esc(t)}</textarea><div class="row" style="margin-top:10px"><button class="btn" data-no>關閉</button></div>`);bind('[data-no]',close);ov.querySelector('textarea').select()}}
+
+let dl=null,dlState=window.claude&&window.claude.use?'wait':'off';
+if(dlState==='wait'){try{window.claude.use('downloads').then(x=>{dl=x;dlState=x?'ok':'none'}).catch(()=>{dlState='none'})}catch(e){dlState='off'}}
+function rowsFor(k){const dk=D[k],dd=S.d[k];return [['卡片','說明','分類','前5名','現況','經驗與想法']].concat(cards(k).map(c=>{const n=dd.note[c.id]||{},r=dd.top.indexOf(c.id);return [c.t,c.d,dd.pile[c.id]!=null?dk.piles[dd.pile[c.id]]:'未分類',r>=0?r+1:'',n.st!=null?dk.status[n.st]:'',n.story||'']}))}
+async function exportX(){if(!window.XLSX){toast('Excel元件還在載入，請稍候再按一次');return}
+if(dlState==='wait'){toast('下載功能準備中，請幾秒後再按一次');return}
+if(dlState==='none'){toast('這個畫面不能下載檔案，可先用「複製摘要文字」');return}
+const wb=XLSX.utils.book_new(),add=(n,a,w)=>{const ws=XLSX.utils.aoa_to_sheet(a);if(w)ws['!cols']=w.map(x=>({wch:x}));XLSX.utils.book_append_sheet(wb,ws,n)};
+add('會談資料',[['同仁姓名',S.info.name],['主管',S.info.mgr],['會談日期',S.info.date],['會談目的',S.info.purpose],['同仁想做的事',S.act.todo],['主管的支持',S.act.support],['下次會談',S.act.next],['備註',S.act.memo]],[14,60]);
+const W=[12,32,8,6,10,60];add('價值觀卡',rowsFor('v'),W);add('能力卡',rowsFor('a'),W);
+const js=JSON.stringify(S),ch=[];for(let i=0;i<js.length;i+=30000)ch.push([js.slice(i,i+30000)]);add('_data',ch);
+const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+const name=`生涯卡會談_${(S.info.name||'同仁').replace(/[\\/:*?"<>|]/g,'')}_${S.info.date||today()}.xlsx`;
+const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+if(dl){try{await dl.save({filename:name,data:blob});toast('已匯出')}catch(err){if(!err||err.code!=='declined')toast('這裡無法下載檔案，請改用電腦瀏覽器開啟')}return}
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('已開始下載')}
+function importX(f){if(!window.XLSX){toast('Excel元件還在載入，請稍候再試');return}
+const r=new FileReader();r.onload=()=>{try{const wb=XLSX.read(new Uint8Array(r.result),{type:'array'}),ws=wb.Sheets['_data'];if(!ws)throw 0;const rows=XLSX.utils.sheet_to_json(ws,{header:1});load(JSON.parse(rows.map(x=>x[0]||'').join('')));toast('已匯入上次的紀錄')}catch(e){toast('這個檔案不是本工具匯出的Excel')}};r.readAsArrayBuffer(f)}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||ov.contains(b))return;const d=b.dataset;
+if(d.go!=null){S.step=+d.go;render();scrollTo(0,0);return}
+if(d.deck){S.deck=d.deck;render();return}
+const k=S.deck,dd=S.d[k];
+if(d.put!=null){const c=cards(k).find(c=>dd.pile[c.id]==null);if(c){dd.pile[c.id]=+d.put;dd.hist.push(c.id)}render();return}
+if('undo' in d){const id=dd.hist.pop();if(id){delete dd.pile[id];dd.top=dd.top.filter(x=>x!==id)}render();return}
+if(d.move){moveDlg(d.move);return}
+if(d.top){const i=dd.top.indexOf(d.top);if(i>=0)dd.top.splice(i,1);else if(dd.top.length<5)dd.top.push(d.top);else{toast('最多5張，先取消一張');return}render();return}
+if(d.st){const n=dd.note[d.st]||(dd.note[d.st]={});n.st=n.st===+d.j?null:+d.j;render();return}
+if('add' in d){addDlg();return}
+if('xlsx' in d){exportX();return}
+if('copy' in d){copySum();return}
+if('reset' in d){resetDlg();return}});
+document.addEventListener('input',e=>{const t=e.target;
+if(t.dataset.f){const [a,b]=t.dataset.f.split('.');S[a][b]=t.value;save()}
+if(t.dataset.note){const dd=S.d[S.deck];(dd.note[t.dataset.note]||(dd.note[t.dataset.note]={})).story=t.value;save()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='imp'&&t.files[0]){importX(t.files[0]);t.value=''}else if(t.dataset.f){const [a,b]=t.dataset.f.split('.');S[a][b]=t.value;save()}});
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+load(saved);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async></script>
+</body>
+</html>
